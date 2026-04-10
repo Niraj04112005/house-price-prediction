@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mumbai House Price Predictor</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  /* ── CSS Variables ── */
+  :root {
+    --bg: #0a0f1e;
+    --surface: #111827;
+    --surface2: #1a2540;
+    --accent: #f5a623;
+    --accent2: #e05c2a;
+    --gold: #d4a853;
+    --text: #e8eaf0;
+    --muted: #6b7a99;
+    --border: rgba(245,166,35,0.18);
+    --glow: rgba(245,166,35,0.12);
+    --radius: 16px;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── Animated BG ── */
+  body::before {
+    content:'';
+    position:fixed; inset:0;
+    background:
+      radial-gradient(ellipse 60% 40% at 80% 10%, rgba(245,166,35,0.08) 0%, transparent 60%),
+      radial-gradient(ellipse 50% 30% at 10% 80%, rgba(224,92,42,0.07) 0%, transparent 60%);
+    pointer-events:none; z-index:0;
+  }
+
+  /* ── Header ── */
+  header {
+    position: relative; z-index:1;
+    padding: 48px 24px 24px;
+    text-align: center;
+    border-bottom: 1px solid var(--border);
+  }
+  .tag {
+    display:inline-block;
+    background: rgba(245,166,35,0.12);
+    border: 1px solid var(--border);
+    color: var(--accent);
+    font-size:11px; font-weight:600; letter-spacing:2px;
+    padding:6px 16px; border-radius:99px;
+    margin-bottom:20px;
+    text-transform:uppercase;
+  }
+  h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(28px, 5vw, 52px);
+    font-weight:900;
+    line-height:1.1;
+    background: linear-gradient(135deg, #f5a623 0%, #e8d5a0 50%, #e05c2a 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    margin-bottom:12px;
+  }
+  header p {
+    color: var(--muted); font-size:15px; max-width:500px; margin:0 auto;
+    font-weight:300; line-height:1.6;
+  }
+
+  /* ── Layout ── */
+  .container {
+    position:relative; z-index:1;
+    max-width:1100px; margin:0 auto; padding:40px 24px 80px;
+    display:grid; grid-template-columns:1fr 1fr; gap:32px;
+  }
+  @media(max-width:700px){ .container{grid-template-columns:1fr;} }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding:32px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    transition: box-shadow .3s;
+  }
+  .card:hover { box-shadow: 0 12px 48px rgba(245,166,35,0.08); }
+  .card-title {
+    font-family:'Playfair Display', serif;
+    font-size:20px; font-weight:700; color:#f0d080;
+    margin-bottom:24px; display:flex; align-items:center; gap:10px;
+  }
+  .card-title .icon {
+    width:36px; height:36px; border-radius:10px;
+    background:rgba(245,166,35,0.14);
+    display:flex; align-items:center; justify-content:center; font-size:18px;
+  }
+
+  /* ── Form ── */
+  .form-group { margin-bottom:20px; }
+  label {
+    display:block; font-size:12px; font-weight:600;
+    color:var(--accent); letter-spacing:1px;
+    text-transform:uppercase; margin-bottom:8px;
+  }
+  select, input[type="number"] {
+    width:100%; padding:13px 16px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius:10px;
+    color: var(--text); font-family:'DM Sans',sans-serif; font-size:15px;
+    outline:none; transition: border-color .2s, box-shadow .2s;
+    appearance:none;
+  }
+  select:focus, input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--glow);
+  }
+  select option { background: #1a2540; }
+  input[type="range"] {
+    width:100%; margin-top:4px; accent-color:var(--accent);
+  }
+  .range-row { display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin-top:4px; }
+
+  /* ── Slider label ── */
+  .slider-val {
+    display:inline-block;
+    background:rgba(245,166,35,0.14); color:var(--accent);
+    border-radius:6px; padding:2px 10px; font-weight:600; font-size:14px;
+  }
+
+  /* ── Button ── */
+  .btn {
+    width:100%; padding:16px;
+    background: linear-gradient(135deg, #f5a623, #e05c2a);
+    border:none; border-radius:12px; cursor:pointer;
+    color:#0a0f1e; font-family:'DM Sans',sans-serif;
+    font-size:16px; font-weight:700; letter-spacing:.5px;
+    transition: opacity .2s, transform .1s;
+    margin-top:8px;
+  }
+  .btn:hover { opacity:.9; transform:translateY(-1px); }
+  .btn:active { transform:translateY(0); }
+
+  /* ── Result Panel ── */
+  #result {
+    display:none;
+    margin-top:24px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius:14px; padding:24px; text-align:center;
+    animation: popIn .4s ease;
+  }
+  @keyframes popIn {
+    from { opacity:0; transform:scale(.95); }
+    to   { opacity:1; transform:scale(1);   }
+  }
+  .result-label { font-size:12px; color:var(--muted); letter-spacing:1.5px; text-transform:uppercase; margin-bottom:10px; }
+  .result-price {
+    font-family:'Playfair Display',serif;
+    font-size:clamp(28px,5vw,42px); font-weight:900;
+    background: linear-gradient(135deg, #f5d078, #f5a623);
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+    line-height:1.1;
+  }
+  .result-sub { color:var(--muted); font-size:13px; margin-top:8px; }
+  .result-badge {
+    display:inline-block; margin-top:14px;
+    background:rgba(245,166,35,0.12); border:1px solid var(--border);
+    color:var(--accent); font-size:12px; font-weight:600;
+    padding:6px 16px; border-radius:99px; letter-spacing:.5px;
+  }
+
+  /* ── Info Panel ── */
+  .right-col { display:flex; flex-direction:column; gap:24px; }
+
+  /* ── Stats Grid ── */
+  .stats { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:4px; }
+  .stat-box {
+    background:var(--surface2); border:1px solid var(--border);
+    border-radius:12px; padding:16px 14px; text-align:center;
+  }
+  .stat-val { font-size:22px; font-weight:700; color:var(--accent); }
+  .stat-lbl { font-size:11px; color:var(--muted); margin-top:2px; letter-spacing:.5px; text-transform:uppercase; }
+
+  /* ── Model Metrics ── */
+  .metric-row {
+    display:flex; align-items:center; justify-content:space-between;
+    padding:12px 0; border-bottom:1px solid rgba(255,255,255,0.05);
+  }
+  .metric-row:last-child { border-bottom:none; }
+  .metric-name { font-size:13px; color:var(--muted); }
+  .metric-badge {
+    font-size:13px; font-weight:600; padding:3px 12px;
+    border-radius:99px; background:rgba(245,166,35,0.12); color:var(--accent);
+  }
+  .metric-badge.green { background:rgba(52,211,153,0.12); color:#34d399; }
+
+
+</style>
+</head>
+<body>
+
+<header>
+  <div class="tag">🏠 CS / Data Science Mini Project</div>
+  <h1>Mumbai House Price Predictor</h1>
+  <p>Machine Learning regression model trained on real Mumbai housing data.<br>
+     Uses <strong>Random Forest</strong> (R² = 98.29%) for predictions.</p>
+</header>
+
+<!-- ─── Main Grid ─── -->
+<div class="container">
+
+  <!-- Left: Input Form -->
+  <div class="card">
+    <div class="card-title"><span class="icon">🔍</span> Enter Property Details</div>
+
+    <div class="form-group">
+      <label>Neighbourhood (Area)</label>
+      <select id="area">
+        <option disabled>Loading areas...</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>Year of Transaction</label>
+      <select id="year">
+        <option>2018</option><option>2019</option><option>2020</option>
+        <option>2021</option><option>2022</option><option selected>2024</option>
+        <option>2025</option><option>2026</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>Size – <span class="slider-val" id="sizeVal">150</span> sq m</label>
+      <input type="range" id="size" min="52" max="350" value="150" step="1"
+             oninput="document.getElementById('sizeVal').textContent=this.value">
+      <div class="range-row"><span>52 sqm</span><span>350 sqm</span></div>
+    </div>
+
+    <div class="form-group">
+      <label>Bedrooms</label>
+      <select id="bedrooms">
+        <option>1</option><option>2</option><option selected>3</option>
+        <option>4</option><option>5</option><option>6</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>Price per sq m (₹)</label>
+      <input type="number" id="ppsm" value="250000" min="61473" max="449914" step="1000">
+    </div>
+
+    <button class="btn" onclick="predict()">⚡ Predict Price</button>
+
+    <div id="result">
+      <div class="result-label">Estimated Market Price</div>
+      <div class="result-price" id="priceDisplay">—</div>
+      <div class="result-sub" id="priceSub"></div>
+      <div class="result-badge">Model: Random Forest · R² = 98.29%</div>
+    </div>
+  </div>
+
+  <!-- Right: Info Column -->
+  <div class="right-col">
+
+    <!-- Dataset Stats -->
+    <div class="card">
+      <div class="card-title"><span class="icon">📊</span> Dataset Overview</div>
+      <div class="stats">
+        <div class="stat-box"><div class="stat-val">230</div><div class="stat-lbl">Properties</div></div>
+        <div class="stat-box"><div class="stat-val">5</div><div class="stat-lbl">Areas</div></div>
+        <div class="stat-box"><div class="stat-val">2018–25</div><div class="stat-lbl">Year Range</div></div>
+        <div class="stat-box"><div class="stat-val">₹4.97Cr</div><div class="stat-lbl">Avg Price</div></div>
+      </div>
+    </div>
+
+    <!-- Model Metrics -->
+    <div class="card">
+      <div class="card-title"><span class="icon">🤖</span> Model Performance</div>
+
+      <div style="font-size:12px;color:var(--muted);margin-bottom:16px;letter-spacing:.5px;text-transform:uppercase;">
+        Linear Regression
+      </div>
+      <div class="metric-row"><span class="metric-name">R² Score</span><span class="metric-badge">87.38 %</span></div>
+      <div class="metric-row"><span class="metric-name">RMSE</span><span class="metric-badge">₹1.07 Cr</span></div>
+
+      <div style="font-size:12px;color:var(--muted);margin:20px 0 16px;letter-spacing:.5px;text-transform:uppercase;">
+        Random Forest Regressor ⭐
+      </div>
+      <div class="metric-row"><span class="metric-name">R² Score</span><span class="metric-badge green">98.29 %</span></div>
+      <div class="metric-row"><span class="metric-name">RMSE</span><span class="metric-badge green">₹0.39 Cr</span></div>
+      <div class="metric-row"><span class="metric-name">Winner</span><span class="metric-badge green">Random Forest ✓</span></div>
+    </div>
+
+    <!-- Sample Predictions -->
+    <div class="card">
+      <div class="card-title"><span class="icon">🏙️</span> Sample Predictions</div>
+      <div class="metric-row">
+        <span class="metric-name">Andheri · 120sqm · 2BHK</span>
+        <span class="metric-badge">₹2.24 Cr</span>
+      </div>
+      <div class="metric-row">
+        <span class="metric-name">Bandra · 200sqm · 3BHK</span>
+        <span class="metric-badge">₹7.39 Cr</span>
+      </div>
+      <div class="metric-row">
+        <span class="metric-name">Powai · 85sqm · 1BHK</span>
+        <span class="metric-badge">₹1.52 Cr</span>
+      </div>
+      <div class="metric-row">
+        <span class="metric-name">Colaba · 250sqm · 4BHK</span>
+        <span class="metric-badge">₹9.83 Cr</span>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+
+
+<script>
+/* ── Load areas from Flask backend ── */
+async function loadAreas() {
+  try {
+    const res  = await fetch('/api/areas');
+    const data = await res.json();
+    const sel  = document.getElementById('area');
+    sel.innerHTML = '';
+    data.areas.forEach(area => {
+      const opt = document.createElement('option');
+      opt.value = area;
+      opt.textContent = area;
+      sel.appendChild(opt);
+    });
+  } catch(e) {
+    console.error('Could not load areas from server:', e);
+  }
+}
+
+/* ── Call real Random Forest model via Flask API ── */
+async function predict() {
+  const area = document.getElementById('area').value;
+  const year = parseInt(document.getElementById('year').value);
+  const size = parseInt(document.getElementById('size').value);
+  const beds = parseInt(document.getElementById('bedrooms').value);
+  const ppsm = parseInt(document.getElementById('ppsm').value);
+
+  const btn = document.querySelector('.btn');
+  btn.textContent = '⏳ Predicting...';
+  btn.disabled = true;
+
+  try {
+    const res = await fetch('/api/predict', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        area,
+        year,
+        size_sqm: size,
+        bedrooms: beds,
+        price_per_sqm: ppsm
+      })
+    });
+
+    const data = await res.json();
+
+    if (data.error) {
+      alert('Error: ' + data.error);
+      return;
+    }
+
+    document.getElementById('priceDisplay').textContent = `₹${data.predicted_crore.toFixed(3)} Crore`;
+    document.getElementById('priceSub').textContent =
+      `≈ ₹${data.predicted_price.toLocaleString('en-IN')}  (Predicted by Random Forest)`;
+
+    const r = document.getElementById('result');
+    r.style.display = 'block';
+    r.style.animation = 'none';
+    void r.offsetWidth;
+    r.style.animation = 'popIn .4s ease';
+
+  } catch(e) {
+    alert('Could not reach the Flask server.\nMake sure app.py is running on http://localhost:5000');
+    console.error(e);
+  } finally {
+    btn.textContent = '⚡ Predict Price';
+    btn.disabled = false;
+  }
+}
+
+/* ── Init ── */
+loadAreas();
+</script>
+</body>
+</html>
